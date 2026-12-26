@@ -25,6 +25,7 @@ bool DaemonManager::install(const std::string& binaryPath) {
     std::string appDir = homeDir + "/Applications/KeyboardBacklight.app";
     std::string contentsDir = appDir + "/Contents";
     std::string macosDir = contentsDir + "/MacOS";
+    std::string resourcesDir = contentsDir + "/Resources";
     std::string targetBinary = macosDir + "/KeyboardBacklight";
 
     // Stop existing daemon before overwriting bundle binary
@@ -47,6 +48,25 @@ bool DaemonManager::install(const std::string& binaryPath) {
         return false;
     }
 
+    // 2b. Copy optional AppIcon.icns into Contents/Resources/
+    bool hasIcon = false;
+    try {
+        fs::path binDir = fs::canonical(binaryPath).parent_path();
+        std::string candidates[] = {
+            (binDir / ".." / "share" / "kb-backlight" / "AppIcon.icns").string(),
+            (binDir / ".." / "resources" / "AppIcon.icns").string(),
+            (binDir / "AppIcon.icns").string()
+        };
+        for (const auto& candidate : candidates) {
+            if (fs::exists(candidate)) {
+                fs::create_directories(resourcesDir);
+                fs::copy_file(candidate, resourcesDir + "/AppIcon.icns", fs::copy_options::overwrite_existing);
+                hasIcon = true;
+                break;
+            }
+        }
+    } catch (...) {}
+
     // 3. Write Info.plist
     std::string infoPlistPath = contentsDir + "/Info.plist";
     std::ofstream plistFile(infoPlistPath);
@@ -63,6 +83,10 @@ bool DaemonManager::install(const std::string& binaryPath) {
         plistFile << "    <string>Keyboard Backlight Controller</string>\n";
         plistFile << "    <key>CFBundleExecutable</key>\n";
         plistFile << "    <string>KeyboardBacklight</string>\n";
+        if (hasIcon) {
+            plistFile << "    <key>CFBundleIconFile</key>\n";
+            plistFile << "    <string>AppIcon</string>\n";
+        }
         plistFile << "    <key>CFBundlePackageType</key>\n";
         plistFile << "    <string>APPL</string>\n";
         plistFile << "    <key>LSUIElement</key>\n";

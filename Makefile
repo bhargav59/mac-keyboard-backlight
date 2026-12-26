@@ -4,6 +4,7 @@ FRAMEWORKS := -framework Foundation -framework Cocoa -framework Carbon -framewor
 
 PREFIX ?= $(HOME)/.local
 BINDIR ?= $(PREFIX)/bin
+DATADIR ?= $(PREFIX)/share/kb-backlight
 
 BUILDDIR := build
 BIN := $(BUILDDIR)/kb-backlight
@@ -44,15 +45,17 @@ test: $(TEST_BIN)
 	./$(TEST_BIN)
 
 install: $(BIN)
-	mkdir -p $(BINDIR)
+	mkdir -p $(BINDIR) $(DATADIR)
 	cp -f $(BIN) $(BINDIR)/kb-backlight
 	chmod 755 $(BINDIR)/kb-backlight
+	cp -f resources/AppIcon.icns $(DATADIR)/AppIcon.icns
 	@echo "Installed kb-backlight to $(BINDIR)/kb-backlight"
 	@echo "Run 'kb-backlight --install' to enable background launchd daemon."
 
 uninstall:
 	-$(BINDIR)/kb-backlight --uninstall 2>/dev/null || true
 	rm -f $(BINDIR)/kb-backlight
+	rm -rf $(DATADIR)
 	@echo "Uninstalled kb-backlight."
 
 clean:
